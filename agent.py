@@ -36,7 +36,7 @@ def execute_tools(name, raw_args):
     except Exception as e:
         return f"Tool error: {e}"
 
-def run_agent(user_prompt, max_steps=10):
+def run_agent(user_prompt, max_steps=6):
     messages = [
         {
             "role": "system",
@@ -67,13 +67,10 @@ def run_agent(user_prompt, max_steps=10):
                 })
                 return final_answer
 
-            if msg.content:
-                print(f"[Step {step + 1}] Thought: {msg.content}")
-                trace.append({
-                    "step": step + 1,
-                    "type": "thought",
-                    "content": msg.content,
-                })
+            thought = getattr(msg, "reasoning", None) or msg.content
+            if thought:
+                print(f"[Step {step + 1}] Thought: {thought}")
+                trace.append({"step": step + 1, "type": "thought", "content": thought})
             messages.append({
                 "role": "assistant",
                 "content": msg.content or "",
