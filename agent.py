@@ -20,7 +20,7 @@ def build_groq_tools():
         })
     return groq_tools
 def execute_tools (name,raw_args):
-    if os.name not in TOOLS:
+    if name not in TOOLS:
         return f"Tool {name} not found"
         tool = TOOLS[name]
     try:
