@@ -88,6 +88,7 @@ def run_agent(user_prompt, max_steps=10):
 
 print(
     run_agent(
-        "Search the local documents for 'Average' and tell me the matching temperature summary."
+        "Search the docs for 'sales', calculate stats for the monthly sales numbers you find, and save a short summary to 'sales_report.txt'."
     )
 )
+
