@@ -59,8 +59,5 @@ def run_agent(user_prompt, max_steps=10):
             print(f"  -> {result}")
             messages.append({"role":"tool" , "tool_call_id":"tool_call_id" , "content":"result"})
     return "Stopped: reached max steps."
-print(list(TOOLS.keys()))
-print(execute_tools("calculate_stats", '{"numbers": [10, 20, 30]}'))
-print(execute_tools("calculate_stats", '{"numbers": []}'))
-
+run_agent("calculate stats on a list of numbers and save a short summary into a .txt file")
        
