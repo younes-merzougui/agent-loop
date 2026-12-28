@@ -22,7 +22,7 @@ def build_groq_tools():
 def execute_tools (name,raw_args):
     if name not in TOOLS:
         return f"Tool {name} not found"
-        tool = TOOLS[name]
+    tool = TOOLS[name]
     try:
         raw_args = json.loads(raw_args) 
         validated = tool["schema"](**raw_args)
