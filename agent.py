@@ -59,5 +59,5 @@ def run_agent(user_prompt, max_steps=10):
             print(f"  -> {result}")
             messages.append({"role":"tool" , "tool_call_id":"tool_call_id" , "content":"result"})
     return "Stopped: reached max steps."
-run_agent("Calculate stats for the weekly temperatures [18, 22, 15, 27, 31, 24, 19], then save a short summary noting the average, highest, and lowest values to 'weather_report.txt'.")
-       
+print(run_agent("Calculate stats for the weekly temperatures [18, 22, 15, 27, 31, 24, 19], then save a short summary noting the average, highest, and lowest values to 'weather_report.txt'.")
+       )
