@@ -7,6 +7,7 @@ from tools import TOOLS
 load_dotenv("api-code.env")
 client=Groq()
 def build_groq_tools():
+   
     groq_tools = []
     for name ,tool in TOOLS.items():
         groq_tools.append({
@@ -18,5 +19,21 @@ def build_groq_tools():
             }
         })
     return groq_tools
+def execute_tools (name,raw_args):
+    if os.name not in TOOLS:
+        return f"Tool {name} not found"
+        tool = TOOLS[name]
+    try:
+        raw_args = json.loads(raw_args) 
+        validated = tool["schema"](**raw_args)
+        result = tool["fn"](**validated.model_dump())
+        return json.dumps(result)
+    except json.JSONDecodeError:
+        return f"Invalid JSON input: {raw_args}"
+    except ValidationError as e:
+        return f"Validation error: {e}"
+    except Exception as e:
+        return f"Tool error: {e}"
+
 print(json.dumps(build_groq_tools(), indent=2))
        
