@@ -58,7 +58,7 @@ def run_agent(user_prompt, max_steps=10):
             result=execute_tools(name,arguments)
             print(f"  -> {result}")
             messages.append({"role":"tool" , "tool_call_id":"tool_call_id" , "content":"result"})
-        return "Stopped: reached max steps."
+    return "Stopped: reached max steps."
 print(list(TOOLS.keys()))
 print(execute_tools("calculate_stats", '{"numbers": [10, 20, 30]}'))
 print(execute_tools("calculate_stats", '{"numbers": []}'))
