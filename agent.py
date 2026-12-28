@@ -34,7 +34,8 @@ def execute_tools (name,raw_args):
         return f"Validation error: {e}"
     except Exception as e:
         return f"Tool error: {e}"
-
+    
+print(list(TOOLS.keys()))
 print(execute_tools("calculate_stats", '{"numbers": [10, 20, 30]}'))
 print(execute_tools("calculate_stats", '{"numbers": []}'))
 
