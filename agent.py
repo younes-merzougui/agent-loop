@@ -61,27 +61,29 @@ def run_agent(user_prompt, max_steps=6):
             temperature=0,
         )
         msg = response.choices[0].message
+        if msg.content is false :
+            return "acces denied"
+        else :
+            if not msg.tool_calls:
+                return msg.content
 
-        if not msg.tool_calls:
-            return msg.content
-
-        messages.append({
-            "role": "assistant",
-            "content": msg.content or "",
-            "tool_calls": [tc.model_dump() for tc in msg.tool_calls],
-        })
-
-        for tool_call in msg.tool_calls:
-            name = tool_call.function.name
-            arguments = tool_call.function.arguments
-            print(f"[Step {step + 1}] {name}({arguments})")
-            result = execute_tools(name, arguments)
-            print(f"  -> {result}")
             messages.append({
-                "role": "tool",
-                "tool_call_id": tool_call.id,
-                "content": result,
+                "role": "assistant",
+                "content": msg.content or "",
+                "tool_calls": [tc.model_dump() for tc in msg.tool_calls],
             })
+
+            for tool_call in msg.tool_calls:
+                name = tool_call.function.name
+                arguments = tool_call.function.arguments
+                print(f"[Step {step + 1}] {name}({arguments})")
+                result = execute_tools(name, arguments)
+                print(f"  -> {result}")
+                messages.append({
+                    "role": "tool",
+                    "tool_call_id": tool_call.id,
+                    "content": result,
+                })
 
     return "Stopped: reached max steps."
 
