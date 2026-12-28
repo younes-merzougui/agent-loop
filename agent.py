@@ -34,6 +34,19 @@ def execute_tools (name,raw_args):
         return f"Validation error: {e}"
     except Exception as e:
         return f"Tool error: {e}"
+def run_agent(user_prompt, max_steps=10):
+    messages = list("system","user")
+    tools = build_groq_tools()
+    for step in range(max_steps):
+        response = client.chat.completions.create(
+    model="llama-3.3-70b-versatile",
+    messages=messages,
+    tools=tools,
+    tool_choice="auto",
+)
+    msg = response.choices[0].message
+    if not msg.tool_calls:
+        return msg.content
     
 print(list(TOOLS.keys()))
 print(execute_tools("calculate_stats", '{"numbers": [10, 20, 30]}'))
