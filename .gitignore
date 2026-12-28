@@ -1,4 +1,6 @@
 api-code.env
 .venv/
 __pycache__/
-*.txt
+weather_report.txt
+sales_report.txt
+trace.json
