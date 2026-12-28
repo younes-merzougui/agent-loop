@@ -39,7 +39,7 @@ def execute_tools(name, raw_args):
         return f"Tool error: {e}"
 
 
-def run_agent(user_prompt, max_steps=10):
+def run_agent(user_prompt, max_steps=6):
     messages = [
         {
             "role": "system",
