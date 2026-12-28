@@ -7,7 +7,6 @@ from tools import TOOLS
 load_dotenv("api-code.env")
 client = Groq()
 
-
 def build_groq_tools():
     groq_tools = []
     for name, tool in TOOLS.items():
@@ -20,7 +19,6 @@ def build_groq_tools():
             },
         })
     return groq_tools
-
 
 def execute_tools(name, raw_args):
     if name not in TOOLS:
@@ -38,21 +36,16 @@ def execute_tools(name, raw_args):
     except Exception as e:
         return f"Tool error: {e}"
 
-
 def run_agent(user_prompt, max_steps=10):
     messages = [
         {
             "role": "system",
-            "content": (
-                "You are a helpful assistant that can call tools to perform tasks. "
-                "Read tool outputs carefully and do not repeat a tool call with the same arguments once it succeeds."
-            ),
+            "content": "Use the available tools to finish the task. Check tool results before calling the same tool again.",
         },
         {"role": "user", "content": user_prompt},
     ]
     tools = build_groq_tools()
     trace = []
-
     try:
         for step in range(max_steps):
             response = client.chat.completions.create(
@@ -60,10 +53,11 @@ def run_agent(user_prompt, max_steps=10):
                 messages=messages,
                 tools=tools,
                 tool_choice="auto",
-                temperature=0,
+                temperature=0,  
             )
             msg = response.choices[0].message
 
+           
             if not msg.tool_calls:
                 final_answer = msg.content or ""
                 trace.append({
@@ -80,13 +74,11 @@ def run_agent(user_prompt, max_steps=10):
                     "type": "thought",
                     "content": msg.content,
                 })
-
             messages.append({
                 "role": "assistant",
                 "content": msg.content or "",
                 "tool_calls": [tc.model_dump() for tc in msg.tool_calls],
             })
-
             for tool_call in msg.tool_calls:
                 name = tool_call.function.name
                 arguments = tool_call.function.arguments
@@ -98,9 +90,7 @@ def run_agent(user_prompt, max_steps=10):
                     "name": name,
                     "arguments": arguments,
                 })
-
                 result = execute_tools(name, arguments)
-
                 print(f"[Step {step + 1}] Observation: {result}")
                 trace.append({
                     "step": step + 1,
@@ -108,13 +98,11 @@ def run_agent(user_prompt, max_steps=10):
                     "tool": name,
                     "content": result,
                 })
-
                 messages.append({
                     "role": "tool",
                     "tool_call_id": tool_call.id,
                     "content": result,
                 })
-
         fallback = "Stopped: reached max steps."
         trace.append({
             "step": max_steps,
@@ -123,12 +111,11 @@ def run_agent(user_prompt, max_steps=10):
         })
         return fallback
     finally:
+        # saved here so there's still a trace if something crashes
         with open("trace.json", "w", encoding="utf-8") as f:
             json.dump(trace, f, indent=2)
-
-
 if __name__ == "__main__":
     answer = run_agent(
         "Search the docs for 'sales', calculate stats for the monthly sales numbers you find, and save a short summary to 'sales_report.txt'."
     )
-    print(f"\nFinal Answer:\n{answer}")
+    print("\nFinal Answer:\n" + answer)
