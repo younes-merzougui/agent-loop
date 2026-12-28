@@ -35,5 +35,7 @@ def execute_tools (name,raw_args):
     except Exception as e:
         return f"Tool error: {e}"
 
-print(json.dumps(build_groq_tools(), indent=2))
+print(execute_tools("calculate_stats", '{"numbers": [10, 20, 30]}'))
+print(execute_tools("calculate_stats", '{"numbers": []}'))
+
        
