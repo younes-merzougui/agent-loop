@@ -35,19 +35,30 @@ def execute_tools (name,raw_args):
     except Exception as e:
         return f"Tool error: {e}"
 def run_agent(user_prompt, max_steps=10):
-    messages = list("system","user")
+    messages = [
+        {"role":"system" , "content":"You are a helpful assistant that can call tools to perform tasks."},
+        {"role":"user", "content":user_prompt}
+    ]
     tools = build_groq_tools()
     for step in range(max_steps):
         response = client.chat.completions.create(
-    model="llama-3.3-70b-versatile",
-    messages=messages,
-    tools=tools,
-    tool_choice="auto",
-)
-    msg = response.choices[0].message
-    if not msg.tool_calls:
-        return msg.content
-    
+            model="llama-3.3-70b-versatile",
+            messages=messages,
+            tools=tools,
+            tool_choice="auto",)
+        msg = response.choices[0].message
+        
+        if not msg.tool_calls:
+            return msg.content
+        messages.append({"role":"assistant", "content":msg.content or "", "tool_calls":[tc.model_dump() for tc in msg.tool_calls]})
+        for tool_call in msg.tool_calls:
+            name=tool_call.function.name
+            arguments=tool_call.function.arguments
+            print(f"[Step {step + 1}] {name}({arguments})")
+            result=execute_tools(name,arguments)
+            print(f"  -> {result}")
+            messages.append({"role":"tool" , "tool_call_id":"tool_call_id" , "content":"result"})
+        return "Stopped: reached max steps."
 print(list(TOOLS.keys()))
 print(execute_tools("calculate_stats", '{"numbers": [10, 20, 30]}'))
 print(execute_tools("calculate_stats", '{"numbers": []}'))
