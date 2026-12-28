@@ -56,9 +56,9 @@ def calculate_stats(numbers):
 
 
 def save_report(filename, content):
-    if not filename.endswith(".txt") or "/" in filename or ".." in filename:
+    if not filename.endswith(".txt") or "/" in filename or "\\" in filename or ".." in filename:
         raise ValueError(
-            "Invalid filename: must end with '.txt' and cannot contain '/' or '..'."
+            "Invalid filename: must end with '.txt' and cannot contain slashes or '..'."
         )
 
     with open(filename, "w", encoding="utf-8") as f:

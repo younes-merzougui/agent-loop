@@ -1,11 +1,12 @@
 import json
-from groq import Groq
+from groq import Groq, BadRequestError
 from dotenv import load_dotenv
 from pydantic import ValidationError
 from tools import TOOLS
 
 load_dotenv("api-code.env")
 client = Groq()
+
 
 def build_groq_tools():
     groq_tools = []
@@ -19,6 +20,7 @@ def build_groq_tools():
             },
         })
     return groq_tools
+
 
 def execute_tools(name, raw_args):
     if name not in TOOLS:
@@ -36,7 +38,8 @@ def execute_tools(name, raw_args):
     except Exception as e:
         return f"Tool error: {e}"
 
-def run_agent(user_prompt, max_steps=6):
+
+def run_agent(user_prompt, max_steps=6, trace_file="trace.json"):
     messages = [
         {
             "role": "system",
@@ -46,18 +49,26 @@ def run_agent(user_prompt, max_steps=6):
     ]
     tools = build_groq_tools()
     trace = []
+
     try:
         for step in range(max_steps):
-            response = client.chat.completions.create(
-                model="openai/gpt-oss-120b",
-                messages=messages,
-                tools=tools,
-                tool_choice="auto",
-                temperature=0,  
-            )
+            try:
+                response = client.chat.completions.create(
+                    model="openai/gpt-oss-120b",
+                    messages=messages,
+                    tools=tools,
+                    tool_choice="auto",
+                    temperature=0,
+                )
+            except BadRequestError as e:
+
+                print(f"[Step {step + 1}] API Error: {e}")
+                trace.append({"step": step + 1, "type": "error", "content": str(e)})
+                messages.append({"role": "user", "content": f"Your tool call was rejected: {e}. Try again."})
+                continue
+
             msg = response.choices[0].message
 
-           
             if not msg.tool_calls:
                 final_answer = msg.content or ""
                 trace.append({
@@ -71,11 +82,13 @@ def run_agent(user_prompt, max_steps=6):
             if thought:
                 print(f"[Step {step + 1}] Thought: {thought}")
                 trace.append({"step": step + 1, "type": "thought", "content": thought})
+
             messages.append({
                 "role": "assistant",
                 "content": msg.content or "",
                 "tool_calls": [tc.model_dump() for tc in msg.tool_calls],
             })
+
             for tool_call in msg.tool_calls:
                 name = tool_call.function.name
                 arguments = tool_call.function.arguments
@@ -87,7 +100,9 @@ def run_agent(user_prompt, max_steps=6):
                     "name": name,
                     "arguments": arguments,
                 })
+
                 result = execute_tools(name, arguments)
+
                 print(f"[Step {step + 1}] Observation: {result}")
                 trace.append({
                     "step": step + 1,
@@ -95,11 +110,13 @@ def run_agent(user_prompt, max_steps=6):
                     "tool": name,
                     "content": result,
                 })
+
                 messages.append({
                     "role": "tool",
                     "tool_call_id": tool_call.id,
                     "content": result,
                 })
+
         fallback = "Stopped: reached max steps."
         trace.append({
             "step": max_steps,
@@ -108,9 +125,10 @@ def run_agent(user_prompt, max_steps=6):
         })
         return fallback
     finally:
-        # saved here so there's still a trace if something crashes
-        with open("trace.json", "w", encoding="utf-8") as f:
+        with open(trace_file, "w", encoding="utf-8") as f:
             json.dump(trace, f, indent=2)
+
+
 if __name__ == "__main__":
     answer = run_agent(
         "Search the docs for 'sales', calculate stats for the monthly sales numbers you find, and save a short summary to 'sales_report.txt'."
