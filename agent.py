@@ -42,7 +42,7 @@ def run_agent(user_prompt, max_steps=10):
     tools = build_groq_tools()
     for step in range(max_steps):
         response = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+            model="openai/gpt-oss-120b",
             messages=messages,
             tools=tools,
             tool_choice="auto",)
