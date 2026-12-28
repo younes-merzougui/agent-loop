@@ -39,7 +39,7 @@ def execute_tools(name, raw_args):
         return f"Tool error: {e}"
 
 
-def run_agent(user_prompt, max_steps=6):
+def run_agent(user_prompt, max_steps=10):
     messages = [
         {
             "role": "system",
@@ -51,21 +51,35 @@ def run_agent(user_prompt, max_steps=6):
         {"role": "user", "content": user_prompt},
     ]
     tools = build_groq_tools()
+    trace = []
 
-    for step in range(max_steps):
-        response = client.chat.completions.create(
-            model="openai/gpt-oss-120b",
-            messages=messages,
-            tools=tools,
-            tool_choice="auto",
-            temperature=0,
-        )
-        msg = response.choices[0].message
-        if msg.content is false :
-            return "acces denied"
-        else :
+    try:
+        for step in range(max_steps):
+            response = client.chat.completions.create(
+                model="openai/gpt-oss-120b",
+                messages=messages,
+                tools=tools,
+                tool_choice="auto",
+                temperature=0,
+            )
+            msg = response.choices[0].message
+
             if not msg.tool_calls:
-                return msg.content
+                final_answer = msg.content or ""
+                trace.append({
+                    "step": step + 1,
+                    "type": "final_answer",
+                    "content": final_answer,
+                })
+                return final_answer
+
+            if msg.content:
+                print(f"[Step {step + 1}] Thought: {msg.content}")
+                trace.append({
+                    "step": step + 1,
+                    "type": "thought",
+                    "content": msg.content,
+                })
 
             messages.append({
                 "role": "assistant",
@@ -76,21 +90,45 @@ def run_agent(user_prompt, max_steps=6):
             for tool_call in msg.tool_calls:
                 name = tool_call.function.name
                 arguments = tool_call.function.arguments
-                print(f"[Step {step + 1}] {name}({arguments})")
+
+                print(f"[Step {step + 1}] Tool Call: {name}({arguments})")
+                trace.append({
+                    "step": step + 1,
+                    "type": "tool_call",
+                    "name": name,
+                    "arguments": arguments,
+                })
+
                 result = execute_tools(name, arguments)
-                print(f"  -> {result}")
+
+                print(f"[Step {step + 1}] Observation: {result}")
+                trace.append({
+                    "step": step + 1,
+                    "type": "observation",
+                    "tool": name,
+                    "content": result,
+                })
+
                 messages.append({
                     "role": "tool",
                     "tool_call_id": tool_call.id,
                     "content": result,
                 })
 
-    return "Stopped: reached max steps."
+        fallback = "Stopped: reached max steps."
+        trace.append({
+            "step": max_steps,
+            "type": "stopped",
+            "content": fallback,
+        })
+        return fallback
+    finally:
+        with open("trace.json", "w", encoding="utf-8") as f:
+            json.dump(trace, f, indent=2)
 
 
-print(
-    run_agent(
+if __name__ == "__main__":
+    answer = run_agent(
         "Search the docs for 'sales', calculate stats for the monthly sales numbers you find, and save a short summary to 'sales_report.txt'."
     )
-)
-
+    print(f"\nFinal Answer:\n{answer}")
